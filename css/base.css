@@ -1,0 +1,151 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f2f2f2;
+  --card: #ffffff;
+  --line: #e2e2e2;
+  --text: #1f1f1f;
+  --muted: #8b8f9e;
+  --accent: #00aaff;
+  --green: #23a04a;
+  --red: #e04a3f;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  padding-bottom: 76px;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.topbar h1 { font-size: 19px; }
+.logo { font-size: 20px; font-weight: 800; }
+.logo-acc { color: var(--accent); }
+.city { color: var(--muted); font-size: 14px; cursor: pointer; }
+.backbtn {
+  width: 36px; height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 18px;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+.hidden { display: none !important; }
+
+.list { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card h3 { font-size: 16px; }
+.muted { color: var(--muted); font-size: 14px; }
+.rowline { display: flex; justify-content: space-between; }
+
+input, select, textarea {
+  width: 100%;
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #fafafa;
+  color: var(--text);
+  font-size: 15px;
+}
+textarea { min-height: 70px; resize: vertical; }
+
+button {
+  padding: 11px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+button.sec {
+  background: var(--card);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+button.danger {
+  background: none;
+  border: 1px solid var(--red);
+  color: var(--red);
+}
+button:active { opacity: 0.8; }
+
+.bottomnav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 64px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  display: flex;
+}
+.navbtn {
+  flex: 1;
+  background: none;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 12px;
+  border-radius: 0;
+  padding: 6px 0;
+}
+.navbtn .ic { font-size: 20px; }
+.navbtn.active { color: var(--accent); }
+
+/* ===== Окно выбора города ===== */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-box {
+  background: var(--card);
+  width: 100%;
+  max-width: 480px;
+  border-radius: 16px 16px 0 0;
+  padding: 16px;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.modal-title { font-weight: 700; font-size: 17px; }
+.city-list { overflow-y: auto; display: flex; flex-direction: column; }
+.city-row {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+  font-size: 15px;
+}
+.city-row:active { background: #f5f6f8; }
+.city-row.current { color: var(--accent); font-weight: 600; }
