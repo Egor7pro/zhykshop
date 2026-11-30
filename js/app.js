@@ -1,88 +1,219 @@
-// ===== Ядро: хранилище и навигация =====
+// ===== Ядро: хранилище, экраны, профиль =====
 
-const store = {
-  get me() { return JSON.parse(localStorage.getItem("me") || "null"); },
-  set me(v) { localStorage.setItem("me", JSON.stringify(v)); },
-  get ads() { return JSON.parse(localStorage.getItem("ads") || "[]"); },
-  set ads(v) { localStorage.setItem("ads", JSON.stringify(v)); },
-  get chats() { return JSON.parse(localStorage.getItem("chats") || "[]"); },
-  set chats(v) { localStorage.setItem("chats", JSON.stringify(v)); },
-  get favs() { return JSON.parse(localStorage.getItem("favs") || "[]"); },
-  set favs(v) { localStorage.setItem("favs", JSON.stringify(v)); },
-  get orders() { return JSON.parse(localStorage.getItem("orders") || "[]"); },
-  set orders(v) { localStorage.setItem("orders", JSON.stringify(v)); },
-  get city() { return localStorage.getItem("city") || "Казань"; },
-  set city(v) { localStorage.setItem("city", v); },
-};
-
+// Короткая ссылка на элемент по id
 const $ = (id) => document.getElementById(id);
 
-const navButtons = document.querySelectorAll(".navbtn");
-navButtons.forEach((btn) => {
-  btn.addEventListener("click", () => showView(btn.dataset.view));
-});
+// Города
+const CITIES = [
+  "Казань", "Москва", "Санкт-Петербург", "Нижний Новгород",
+  "Екатеринбург", "Уфа", "Чебоксары",
+];
 
-function showView(name) {
-  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-  $("view-" + name).classList.add("active");
-  navButtons.forEach((b) =>
-    b.classList.toggle("active", b.dataset.view === name));
-  if (name === "search") renderCatalog();
-  if (name === "ads") renderMyAds();
-  if (name === "chat") renderChatList();
-  if (name === "profile") renderProfile();
-  if (name === "orders") renderOrders();
-  if (name === "auction") renderAuction();
+// Хранилище: данные живут в localStorage браузера
+function loadStore() {
+  try {
+    const raw = localStorage.getItem("zhykshop");
+    if (raw) return JSON.parse(raw);
+  } catch (e) { /* битые данные — начнём с чистого листа */ }
+  return {
+    city: "Казань",
+    me: null,     // текущий пользователь { login, rub }
+    ads: [],      // мои объявления
+    favs: [],     // избранное (id)
+    orders: [],   // заказы
+    chats: [],    // переписки
+    users: {},    // { логин: пароль } — только для учебного проекта
+  };
 }
+
+let store = loadStore();
+
+function saveStore() {
+  localStorage.setItem("zhykshop", JSON.stringify(store));
+}
+
+// ===== Переключение экранов =====
+
+function showView(v) {
+  document.querySelectorAll(".view").forEach((el) =>
+    el.classList.toggle("active", el.id === "view-" + v));
+  document.querySelectorAll("[data-view]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.view === v));
+
+  if (v === "profile") renderProfile();
+  if (v === "orders") renderOrders();
+  if (v === "chat" && typeof renderChatList === "function") renderChatList();
+
+  window.scrollTo(0, 0);
+}
+
+// Навигация: все кнопки с data-view
+document.querySelectorAll("[data-view]").forEach((b) => {
+  b.addEventListener("click", () => {
+    const me = store.me;
+    // на страницы профиля и заказов без входа не пускаем
+    if ((b.dataset.view === "profile" || b.dataset.view === "orders") && !me) {
+      showView("profile");
+      return;
+    }
+    showView(b.dataset.view);
+  });
+});
 
 // ===== Выбор города =====
 
-const CITIES = [
-  "Казань", "Москва", "Санкт-Петербург", "Екатеринбург", "Новосибирск",
-  "Нижний Новгород", "Самара", "Уфа", "Чебоксары", "Ижевск",
-  "Набережные Челны", "Альметьевск",
-];
-
-function openCityPicker() {
-  $("city-modal").classList.remove("hidden");
-  $("city-search").value = "";
-  renderCityList();
-  $("city-search").focus();
+function openCity() {
+  $("city-list").innerHTML = CITIES.map((c) => `
+    <button class="city-item ${c === store.city ? "active" : ""}"
+      onclick="pickCity('${c}')">${c}</button>`).join("");
+  $("city-modal").classList.add("open");
 }
 
-function closeCityPicker() {
-  $("city-modal").classList.add("hidden");
+function closeCity() {
+  $("city-modal").classList.remove("open");
 }
-
-function renderCityList() {
-  const q = $("city-search").value.toLowerCase().trim();
-  const items = CITIES.filter((c) => !q || c.toLowerCase().includes(q));
-  $("city-list").innerHTML = items.length
-    ? items.map((c) => `
-        <div class="city-row ${c === store.city ? "current" : ""}"
-             onclick="pickCity('${c}')">${c}</div>`).join("")
-    : `<div class="city-row muted">Город не найден</div>`;
-}
-
-$("city-search").addEventListener("input", renderCityList);
 
 function pickCity(c) {
   store.city = c;
-  $("city-btn").textContent = "📍 " + c;
+  saveStore();
+  $("city-btn").textContent = "📍 " + c + " ›";
   $("footer-city").textContent = c;
-  closeCityPicker();
-  renderCatalog();
+  closeCity();
+  if (typeof renderCatalog === "function") renderCatalog();
+}
+
+// ===== Вход и регистрация =====
+
+function doAuth(e) {
+  e.preventDefault();
+  const login = $("auth-login").value.trim();
+  const pass = $("auth-pass").value;
+  if (!login || !pass) { alert("Заполни логин и пароль."); return; }
+
+  const users = store.users;
+  if (users[login]) {
+    if (users[login] !== pass) { alert("Неверный пароль."); return; }
+  } else {
+    // новый пользователь: приветственный баланс
+    users[login] = pass;
+    saveStore();
+  }
+
+  store.me = { login: login, rub: store.me && store.me.login === login ? store.me.rub : 1000 };
+  saveStore();
+  renderProfile();
+  showView("search");
+}
+
+function logout() {
+  if (!confirm("Выйти из аккаунта?")) return;
+  store.me = null;
+  saveStore();
+  renderProfile();
+  showView("search");
+}
+
+function topUp() {
+  store.me.rub += 1000;
+  saveStore();
   renderProfile();
 }
 
-// Тап по тёмной области вокруг окна закрывает его
-$("city-modal").addEventListener("click", (e) => {
-  if (e.target === $("city-modal")) closeCityPicker();
-});
+// ===== Профиль =====
 
-// Старт: при входе всегда открыт каталог
+function renderProfile() {
+  const box = $("profile-body");
+  if (!box) return;
+  const me = store.me;
+
+  if (!me) {
+    box.innerHTML = `
+      <h2>Вход</h2>
+      <p class="muted">Войди или зарегистрируйся — это одно и то же действие: если логина нет, аккаунт создастся.</p>
+      <form onsubmit="doAuth(event)">
+        <input id="auth-login" placeholder="Логин" autocomplete="off">
+        <input id="auth-pass" type="password" placeholder="Пароль">
+        <button type="submit">Войти</button>
+      </form>`;
+    return;
+  }
+
+  const myAds = store.ads.filter((a) => a.author === me.login);
+  box.innerHTML = `
+    <div class="profile-head">
+      <div class="avatar big">${me.login[0].toUpperCase()}</div>
+      <div>
+        <b>${me.login}</b>
+        <div class="muted">Баланс: <b>${me.rub} ₽</b></div>
+      </div>
+    </div>
+    <div class="row-actions">
+      <button class="sec" onclick="topUp()">Пополнить +1000 ₽</button>
+      <button class="sec" onclick="showView('ad')">＋ Подать объявление</button>
+      <button class="sec" onclick="showView('orders')">Заказы (${store.orders.length})</button>
+      <button class="sec" onclick="showView('favs')">Избранное (${store.favs.length})</button>
+      <button class="danger" onclick="logout()">Выйти</button>
+    </div>
+    <h3>Мои объявления (${myAds.length})</h3>
+    <div id="my-ads"></div>`;
+
+  if (typeof renderMyAds === "function") renderMyAds();
+}
+
+// ===== Заказы =====
+
+function renderOrders() {
+  const box = $("orders-body");
+  if (!box) return;
+  const me = store.me;
+  if (!me) { showView("profile"); return; }
+
+  box.innerHTML = store.orders.length
+    ? store.orders.map((o) => `
+        <div class="ad-item">
+          <div class="row">
+            <span>${o.icon} ${o.title}</span>
+            <span class="price">${o.price} ₽</span>
+          </div>
+          <div class="muted">Продавец: ${o.seller} · ${o.date} ·
+            ${o.status === "processing" ? "⏳ в обработке" : "✅ завершён"}</div>
+        </div>`).join("")
+    : `<p class="muted">Заказов пока нет. Купи что-нибудь — или продай сам!</p>`;
+}
+
+// ===== Избранное =====
+
+function renderFavs() {
+  const box = $("favs-body");
+  if (!box) return;
+  const me = store.me;
+  if (!me) { showView("profile"); return; }
+
+  const items = (typeof allListings === "function" ? allListings() : [])
+    .filter((p) => store.favs.includes(String(p.id)));
+
+  box.innerHTML = items.length
+    ? items.map((p) => `
+        <div class="ad-item">
+          <div class="row">
+            <span>${p.icon} ${p.title}</span>
+            <span class="price">${p.price} ₽</span>
+          </div>
+          <div class="muted">${p.city || "Казань"} · ${p.when || "недавно"}</div>
+          <div class="actions">
+            <button class="sec" onclick="openDetail('${p.id}')">Открыть</button>
+            <button class="danger" onclick="toggleFav('${p.id}'); renderFavs()">Убрать</button>
+          </div>
+        </div>`).join("")
+    : `<p class="muted">Пусто. Нажми 🤍 на карточке товара — и он появится здесь.</p>`;
+}
+
+// ===== Старт =====
+
 window.addEventListener("load", () => {
-  $("city-btn").textContent = "📍 " + store.city;
+  $("city-btn").textContent = "📍 " + store.city + " ›";
   $("footer-city").textContent = store.city;
   showView("search");
+  renderProfile();
+  cloudLoadListings(); // тянем общие объявления из облака
 });

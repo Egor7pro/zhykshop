@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZhykShop</title>
+<title>ZHYKshop</title>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/search.css">
 <link rel="stylesheet" href="css/ads.css">
@@ -14,25 +14,48 @@
 
 <!-- ===== КАТАЛОГ (главная) ===== -->
 <main id="view-search" class="view active">
-  <header class="topbar">
-    <span class="logo">Zhyk<span class="logo-acc">Shop</span></span>
-    <span class="city" id="city-btn" onclick="openCityPicker()">📍 Казань</span>
+  <header class="shead">
+    <div class="capsule">
+      <div class="search-row">
+        <div class="search-bar">
+          <span class="logo-dot"></span>
+          <input id="search-input" type="text" placeholder="Найти на ZHYKshop">
+          <button class="filters" title="Фильтры"><span></span><span></span></button>
+        </div>
+        <button class="balance" onclick="showView('profile')">
+          <span class="shield">◆</span><span id="balance-amount">Войти</span>
+        </button>
+      </div>
+      <div class="bf-row">
+        <div class="bf-title">Чёрная пятница <span class="arr">›</span></div>
+        <div class="promo-badge">СКИДКИ<br>ДО −70%</div>
+      </div>
+    </div>
   </header>
-  <div class="searchwrap">
-    <input id="search-input" type="text" placeholder="Поиск по объявлениям">
+
+  <div class="city-row" id="city-btn" onclick="openCityPicker()">📍 Казань ›</div>
+
+  <section class="categories" id="cats"></section>
+
+  <div class="ad">
+    <span class="label">Реклама</span>
+    <div class="brand"><i></i> ZHYKshop Реклама</div>
+    <h3>Выиграйте MacBook, iPhone или колонку</h3>
+    <p>Подпишитесь на канал ZHYKshop — розыгрыш каждую неделю</p>
+    <div class="deco">💠🔊</div>
+    <div class="meta">Срок акции с 01.10.2026 по 01.12.2026</div>
+    <div class="tag12">12+</div>
   </div>
-  <div class="cats" id="cats"></div>
-  <div class="sectiontitle">
-    <b>Объявления рядом</b><span class="muted" id="listing-count"></span>
-  </div>
-  <section class="grid" id="product-grid"></section>
+
+  <section class="products" id="product-grid"></section>
 </main>
 
 <!-- ===== СТРАНИЦА ОБЪЯВЛЕНИЯ ===== -->
 <main id="view-detail" class="view">
   <header class="topbar">
     <button class="backbtn" onclick="showView('search')">←</button>
-    <span class="logo">Zhyk<span class="logo-acc">Shop</span></span>
+    <span class="logo">ZHYK<span class="logo-acc">shop</span></span>
+    <span></span>
   </header>
   <section class="detail" id="detail-body"></section>
 </main>
@@ -41,7 +64,7 @@
 <main id="view-ads" class="view">
   <header class="topbar"><h1>Мои объявления</h1></header>
   <section id="my-ads" class="list"></section>
-  <form id="ad-form" class="card">
+  <form id="ad-form" class="cardbox">
     <h3>Подать объявление</h3>
     <input id="ad-title" type="text" placeholder="Что продаёшь? Например: Гитара" required>
     <input id="ad-price" type="number" placeholder="Цена в рублях" min="0" step="1" required>
@@ -75,6 +98,7 @@
   <header class="topbar">
     <button class="backbtn" onclick="showView('profile')">←</button>
     <h1>Заказы</h1>
+    <span></span>
   </header>
   <section id="orders-list" class="list"></section>
 </main>
@@ -84,6 +108,7 @@
   <header class="topbar">
     <button class="backbtn" onclick="showView('profile')">←</button>
     <h1>Аукцион</h1>
+    <span></span>
   </header>
   <section class="list" id="auction-list"></section>
 </main>
@@ -92,13 +117,21 @@
 <main id="view-profile" class="view">
   <header class="topbar"><h1>Профиль</h1></header>
 
-  <section class="phead">
-    <div class="phead-ava" onclick="document.getElementById('ava-input').click()">
+  <!-- Гость: приглашение -->
+  <section class="auth-card" id="auth-card">
+    <div class="auth-emoji">👋</div>
+    <div class="auth-title">Войдите в аккаунт</div>
+    <p class="muted">Покупайте, продавайте и общайтесь с продавцами</p>
+    <button onclick="openEdit()">Создать аккаунт</button>
+  </section>
+
+  <!-- Авторизованный профиль -->
+  <section class="phead hidden" id="phead">
+    <div class="phead-ava" onclick="openEdit()">
       <div class="avatar" id="avatar">?</div>
       <div class="ava-edit">📷</div>
       <div class="ava-online"></div>
     </div>
-    <input id="ava-input" type="file" accept="image/*" class="hidden">
     <div class="phead-info">
       <div class="phead-name" id="profile-name">Гость</div>
       <div class="phead-rating">
@@ -106,12 +139,24 @@
         <span class="muted" id="profile-reviews">0 отзывов</span>
       </div>
       <div class="muted" id="profile-since"></div>
-      <button class="sec editbtn" onclick="editProfile()">Редактировать профиль</button>
+      <button class="sec editbtn" onclick="openEdit()">Редактировать профиль</button>
     </div>
   </section>
 
-  <input id="profile-login" type="text" placeholder="Придумай ник" class="hidden">
+  <!-- Статистика, как на Авито -->
+  <section class="pstats hidden" id="pstats">
+    <div class="pstat" onclick="showView('ads')">
+      <b id="stat-ads">0</b><span class="muted">Объявления</span>
+    </div>
+    <div class="pstat" onclick="showView('orders')">
+      <b id="stat-orders">0</b><span class="muted">Заказы</span>
+    </div>
+    <div class="pstat" onclick="showReviews()">
+      <b id="stat-reviews">2</b><span class="muted">Отзывы</span>
+    </div>
+  </section>
 
+  <!-- Меню строками -->
   <section class="pmenu">
     <div class="pmenu-item" onclick="showView('orders')">
       <span class="ic">🛍️</span><span>Заказы</span><b class="cnt" id="orders-badge">0</b>
@@ -141,14 +186,28 @@
     </div>
   </section>
 
-  <section class="plogout" onclick="logout()">
+  <section class="plogout hidden" id="plogout" onclick="logout()">
     <span class="ic">🚪</span>Выйти из аккаунта
   </section>
 
   <p class="muted" style="text-align:center;padding:12px">
-    ZhykShop · <span id="footer-city">Казань</span>
+    ZHYKshop · <span id="footer-city">Казань</span>
   </p>
 </main>
+
+<!-- ===== ОКНО ПРОФИЛЯ: регистрация и редактирование ===== -->
+<div id="edit-modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-title" id="edit-modal-title">Создать аккаунт</div>
+    <div class="edit-ava" onclick="document.getElementById('ava-input').click()">
+      <div class="avatar" id="edit-avatar">?</div>
+      <div class="muted">Выбрать фото</div>
+    </div>
+    <input id="edit-nick" type="text" placeholder="Придумай ник" maxlength="20">
+    <button id="edit-save">Сохранить</button>
+    <button class="sec" onclick="closeEdit()">Отмена</button>
+  </div>
+</div>
 
 <!-- ===== ОКНО ВЫБОРА ГОРОДА ===== -->
 <div id="city-modal" class="modal hidden">
@@ -160,18 +219,21 @@
 </div>
 
 <!-- ===== НИЖНЯЯ НАВИГАЦИЯ ===== -->
-<nav class="bottomnav">
-  <button class="navbtn active" data-view="search">
-    <span class="ic">🔍</span><span>Поиск</span>
+<nav class="tabbar">
+  <button class="tab navbtn active" data-view="search">
+    <span class="ic">⚫️</span><span>Поиск</span>
   </button>
-  <button class="navbtn" data-view="ads">
-    <span class="ic">📋</span><span>Объявления</span>
+  <button class="tab" onclick="showFavs()">
+    <span class="ic">🤍</span><span>Избранное</span>
   </button>
-  <button class="navbtn" data-view="chat">
-    <span class="ic">💬</span><span>Сообщения</span>
+  <button class="tab navbtn" data-view="ads">
+    <span class="ic">📄</span><span>Объявления</span>
   </button>
-  <button class="navbtn" data-view="profile">
-    <span class="ic">👤</span><span>Профиль</span>
+  <button class="tab navbtn" data-view="chat">
+    <span class="ic">💬</span><span>Сообщения</span><span class="b" id="tab-chat-badge">0</span>
+  </button>
+  <button class="tab navbtn" data-view="profile">
+    <span class="ic">🟣</span><span>Профиль</span><span class="b" id="tab-profile-badge">0</span>
   </button>
 </nav>
 

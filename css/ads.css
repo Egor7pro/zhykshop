@@ -1,11 +1,6 @@
-.ad-item {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px;
-}
-.ad-item .row { display: flex; justify-content: space-between; gap: 8px; }
-.ad-item .price { color: var(--text); font-weight: 700; }
-.ad-item .actions { display: flex; gap: 8px; margin-top: 8px; }
-.ad-item .actions button { padding: 7px 12px; font-size: 13px; }
-#ad-form { margin-top: 20px; }
+/* ===== Мои объявления ===== */
+.ad-item { background:#fff; border-radius:16px; padding:12px; }
+.ad-item .row { display:flex; justify-content:space-between; gap:8px; }
+.ad-item .muted { margin-top:4px; }
+.actions { display:flex; gap:8px; margin-top:8px; }
+.actions button { flex:1; padding:8px; font-size:13px; }

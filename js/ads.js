@@ -1,11 +1,12 @@
 // ===== Мои объявления =====
 
-$("ad-form").addEventListener("submit", (e) => {
+$("ad-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const me = store.me;
   if (!me) { showView("profile"); return; }
+
   const ad = {
-    id: Date.now(),
+    id: Date.now(), // временный id, заменится на настоящий из базы
     author: me.login,
     seller: me.login,
     title: $("ad-title").value.trim(),
@@ -13,13 +14,25 @@ $("ad-form").addEventListener("submit", (e) => {
     cat: $("ad-cat").value,
     desc: $("ad-desc").value.trim(),
     icon: "📦",
-    city: store.city, // объявление публикуется в выбранном городе
+    city: store.city,
     when: "только что",
+    cloud: true,
   };
   if (!ad.title) return;
-  store.ads = [...store.ads, ad];
-  $("ad-form").reset();
-  renderMyAds();
+
+  // Публикуем в общую базу
+  const realId = await cloudSaveListing(ad);
+  if (realId) {
+    ad.id = realId; // настоящий id из базы
+    store.ads = [...store.ads, ad];
+    $("ad-form").reset();
+    await cloudLoadListings();
+    renderMyAds();
+    renderCatalog();
+    showView("search");
+  } else {
+    alert("Не получилось опубликовать. Проверь интернет и попробуй ещё раз.");
+  }
 });
 
 function renderMyAds() {
@@ -35,15 +48,19 @@ function renderMyAds() {
           </div>
           <div class="muted">${a.city || "Казань"} · ${a.desc || "Без описания"}</div>
           <div class="actions">
-            <button class="sec" onclick="openDetail('a${a.id}')">Открыть</button>
-            <button class="danger" onclick="deleteAd(${a.id})">Снять с публикации</button>
+            <button class="sec" onclick="openDetail('${a.id}')">Открыть</button>
+            <button class="danger" onclick="deleteAd('${a.id}')">Снять с публикации</button>
           </div>
         </div>`).join("")
-    : `<p class="muted">Пока нет объявлений. Размести первое — оно сразу появится в поиске.</p>`;
+    : `<p class="muted">Пока нет объявлений. Размести первое — его увидят все пользователи.</p>`;
 }
 
-function deleteAd(id) {
+async function deleteAd(id) {
   if (!confirm("Снять объявление с публикации?")) return;
-  store.ads = store.ads.filter((a) => a.id !== id);
+  const ad = store.ads.find((a) => String(a.id) === String(id));
+  if (ad && ad.cloud) await cloudDeleteListing(ad.id);
+  store.ads = store.ads.filter((a) => String(a.id) !== String(id));
+  await cloudLoadListings();
   renderMyAds();
+  renderCatalog();
 }

@@ -1,141 +1,198 @@
 // ===== Профиль в стиле Авито =====
 
 const START_RUB = 5000; // стартовый баланс для нового пользователя
+let pendingPhoto = null; // фото, выбранное в окне до сохранения
 
-$("profile-save")?.addEventListener("click", saveProfile);
+// ===== Окно регистрации / редактирования =====
 
-function saveProfile() {
-  const login = $("profile-login").value.trim();
-  if (!login) { alert("Сначала придумай ник"); return; }
+function openEdit() {
+  const me = store.me;
+  $("edit-modal-title").textContent = me ? "Редактировать профиль" : "Создать аккаунт";
+  $("edit-nick").value = me ? me.login : "";
+  $("edit-nick").classList.remove("hidden");
+  pendingPhoto = me ? me.photo : null;
+
+  // Аватар в окне: фото, если есть, иначе буква ника, иначе «?»
+  const ea = $("edit-avatar");
+  if (me && me.photo) {
+    ea.innerHTML = `<img src="${me.photo}" alt="ава">`;
+  } else if (me) {
+    ea.textContent = me.login[0].toUpperCase();
+  } else {
+    ea.textContent = "?";
+  }
+
+  $("edit-modal").classList.remove("hidden");
+  $("edit-nick").focus();
+}
+
+function closeEdit() {
+  $("edit-modal").classList.add("hidden");
+  pendingPhoto = null;
+}
+
+$("edit-save").addEventListener("click", () => {
+  const nick = $("edit-nick").value.trim();
+  if (!nick) { alert("Сначала придумай ник"); return; }
   const existing = store.me;
   store.me = {
-    login,
+    login: nick,
     rub: existing ? existing.rub : START_RUB,
-    photo: existing ? existing.photo : null,
+    photo: pendingPhoto !== null ? pendingPhoto : (existing ? existing.photo : null),
     since: existing ? existing.since : new Date().toLocaleDateString("ru-RU"),
   };
-  $("profile-login").classList.add("hidden");
+  closeEdit();
   renderProfile();
-}
+});
 
-function editProfile() {
-  if (!store.me) { $("profile-login").classList.remove("hidden"); return; }
-  $("profile-login").value = store.me.login;
-  $("profile-login").classList.remove("hidden");
-  $("profile-login").focus();
-}
+// Тап по тёмной области закрывает окно
+$("edit-modal").addEventListener("click", (e) => {
+  if (e.target === $("edit-modal")) closeEdit();
+});
 
-// Загрузка аватарки
-$("ava-input").addEventListener("change", () => {
-  const file = $("ava-input").files[0];
+// Выбор фото — поле теперь живёт прямо в окне редактирования
+$("edit-ava-input").addEventListener("change", () => {
+  const file = $("edit-ava-input").files[0];
   if (!file) return;
-  const me = store.me;
-  if (!me) { alert("Сначала зарегистрируйся: придумай ник и нажми «Сохранить»"); return; }
   const reader = new FileReader();
   reader.onload = () => {
-    me.photo = reader.result;
-    store.me = me;
-    renderProfile();
+    pendingPhoto = reader.result;
+    $("edit-avatar").innerHTML = `<img src="${pendingPhoto}" alt="ава">`;
   };
   reader.readAsDataURL(file);
 });
+
+// ===== Демо-отзывы =====
 
 const DEMO_REVIEWS = [
   { text: "Всё честно, товар как в описании.", who: "Артём" },
   { text: "Быстрая встреча, спасибо!", who: "Динара" },
 ];
 
+function showReviews() {
+  $("detail-body").innerHTML = `
+    <div class="detail-title">Отзывы</div>
+    ${DEMO_REVIEWS.map((r) => `
+      <div class="order-item">
+        <div class="row"><b>${r.who}</b><span class="stars">★★★★★</span></div>
+        <div style="margin-top:4px">${r.text}</div>
+      </div>`).join("")}`;
+  showView("detail");
+}
+
+// ===== Отрисовка профиля =====
+
 function renderProfile() {
   const me = store.me;
+
+  // Пилюля баланса в шапке каталога
+  $("balance-amount").textContent = me
+    ? Math.round(me.rub).toLocaleString("ru-RU") + " ₽"
+    : "Войти";
+
   if (me) {
+    $("auth-card").classList.add("hidden");
+    $("phead").classList.remove("hidden");
+    $("pstats").classList.remove("hidden");
+    $("plogout").classList.remove("hidden");
+
     $("profile-name").textContent = me.login;
-    $("profile-since").textContent = "На ZhykShop с " + me.since;
+    $("profile-since").textContent = "На ZHYKshop с " + me.since;
     $("profile-rating").textContent = "5.0";
     $("profile-reviews").textContent = DEMO_REVIEWS.length + " отзыва";
+
+    // Аватар: фото, если есть, иначе первая буква ника заглавной
     const ava = $("avatar");
     if (me.photo) {
       ava.innerHTML = `<img src="${me.photo}" alt="ава">`;
     } else {
-      ava.textContent = me.login[0].toUpperCase();
+      ava.textContent = me.login.charAt(0).toUpperCase();
     }
     $("pm-balance").textContent = Math.round(me.rub).toLocaleString("ru-RU") + " ₽";
   } else {
-    $("profile-name").textContent = "Гость";
-    $("profile-since").textContent = "Зарегистрируйся, чтобы покупать и продавать";
-    $("profile-rating").textContent = "—";
-    $("profile-reviews").textContent = "0 отзывов";
-    $("avatar").textContent = "?";
+    $("auth-card").classList.remove("hidden");
+    $("phead").classList.add("hidden");
+    $("pstats").classList.add("hidden");
+    $("plogout").classList.add("hidden");
     $("pm-balance").textContent = "—";
   }
 
+  // Счётчики
   const adsCount = me ? store.ads.filter((a) => a.author === me.login).length : 0;
   $("pm-ads").textContent = adsCount;
+  $("stat-ads").textContent = adsCount;
+  $("stat-orders").textContent = store.orders.length;
+  $("stat-reviews").textContent = DEMO_REVIEWS.length;
   $("pm-favs").textContent = store.favs.length;
   $("pm-chats").textContent = store.chats.length;
+
   const processing = store.orders.filter((o) => o.status === "processing").length;
   $("orders-badge").textContent = processing;
+  $("tab-chat-badge").textContent = store.chats.length;
+  $("tab-profile-badge").textContent = processing;
 }
 
+// ===== Разделы из профиля =====
+
 function showFavs() {
-  if (!store.me) { alert("Сначала зарегистрируйся"); return; }
+  if (!store.me) { openEdit(); return; }
   const favList = store.favs.map(findListing).filter(Boolean);
   if (!favList.length) {
     alert("В избранном пусто. Сердечки на карточках добавляют сюда ❤");
     return;
   }
   $("detail-body").innerHTML = `
-    <div class="detail-body">
-      <div class="detail-title">Избранное</div>
-      ${favList.map((p) => `
-        <div class="ad-item" onclick="openDetail('${p.id}')" style="cursor:pointer;margin-top:10px">
-          <div class="row">
-            <span>${p.icon} ${p.title}</span>
-            <span class="price">${p.price} ₽</span>
-          </div>
-        </div>`).join("")}
-    </div>`;
+    <div class="detail-title" style="margin-bottom:4px">Избранное</div>
+    ${favList.map((p) => `
+      <div class="ad-item" onclick="openDetail('${p.id}')" style="cursor:pointer">
+        <div class="row">
+          <span>${p.icon} ${p.title}</span>
+          <span class="price">${p.price} ₽</span>
+        </div>
+      </div>`).join("")}`;
   showView("detail");
 }
 
 function showWallet() {
   const me = store.me;
-  if (!me) { alert("Сначала зарегистрируйся"); return; }
+  if (!me) { openEdit(); return; }
   const spent = store.orders.reduce((s, o) => s + o.price, 0);
   $("detail-body").innerHTML = `
-    <div class="detail-body">
-      <div class="detail-title">Кошелёк</div>
-      <div class="balance" style="margin-top:8px">${me.rub.toFixed(0)} ₽</div>
-      <div class="muted" style="margin-top:8px">Потрачено на покупки: ${spent} ₽</div>
-      <div class="detail-seller" style="margin-top:12px">
-        <div class="muted">Пополнение кошелька появится после объединения с платежами.</div>
-      </div>
-    </div>`;
+    <div class="detail-title">Кошелёк</div>
+    <div class="detail-price">${me.rub.toFixed(0)} ₽</div>
+    <div class="muted">Потрачено на покупки: ${spent} ₽</div>
+    <div class="detail-desc">Пополнение кошелька появится после объединения с платежами.</div>`;
   showView("detail");
 }
 
 function showSettings() {
   const me = store.me;
-  if (!me) { alert("Сначала зарегистрируйся"); return; }
+  if (!me) { openEdit(); return; }
   $("detail-body").innerHTML = `
-    <div class="detail-body">
-      <div class="detail-title">Настройки</div>
-      <div class="detail-seller" style="margin-top:12px;flex-direction:column;gap:10px;align-items:flex-start">
-        <div><b>Ник:</b> ${me.login}</div>
-        <div style="cursor:pointer" onclick="openCityPicker()">
-          <b>Город:</b> ${store.city}
-          <span class="muted">(нажми, чтобы сменить)</span>
-        </div>
-        <div class="muted">Уведомления и другие настройки добавим позже.</div>
+    <div class="detail-title">Настройки</div>
+    <div class="pmenu" style="margin:0">
+      <div class="pmenu-item" onclick="openEdit()">
+        <span class="ic">👤</span><span>Ник и фото</span>
+        <b class="cnt">${me.login}</b><span class="arr">›</span>
       </div>
-      <button class="danger" style="margin-top:12px;width:100%" onclick="logout()">
-        Выйти из аккаунта
-      </button>
+      <div class="pmenu-item" onclick="openCityPicker()">
+        <span class="ic">📍</span><span>Город</span>
+        <b class="cnt">${store.city}</b><span class="arr">›</span>
+      </div>
+      <div class="pmenu-item" onclick="alert('Уведомления появятся, когда подключим сервер 🙂')">
+        <span class="ic">🔔</span><span>Уведомления</span>
+        <b class="cnt">Выкл</b><span class="arr">›</span>
+      </div>
+      <div class="pmenu-item" onclick="alert('ZHYKshop · учебный проект · Казань')">
+        <span class="ic">ℹ️</span><span>О приложении</span>
+        <span class="arr">›</span>
+      </div>
     </div>`;
   showView("detail");
 }
 
 function logout() {
-  if (!store.me) { alert("Ты и так не в аккаунте 🙂"); return; }
+  if (!store.me) return;
   if (confirm("Выйти из аккаунта? Объявления и заказы останутся.")) {
     store.me = null;
     renderProfile();
